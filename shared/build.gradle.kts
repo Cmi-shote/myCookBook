@@ -98,3 +98,15 @@ kotlin {
     }
 
 }
+
+tasks.register("assembleXCFramework") {
+    dependsOn(
+        "linkReleaseFrameworkIosArm64",
+        "linkReleaseFrameworkIosSimulatorArm64",
+        "linkReleaseFrameworkIosX64"
+    )
+
+    doLast {
+        println("✅ XCFrameworks have been built. You can find them in build/bin/ios*/releaseFramework/")
+    }
+}
