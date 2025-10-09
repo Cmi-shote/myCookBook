@@ -20,4 +20,5 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "MyCookBook"
-include(":app")
+include(":androidApp")
+include(":shared")
