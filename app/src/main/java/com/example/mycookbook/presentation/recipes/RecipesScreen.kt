@@ -301,6 +301,7 @@ fun TrendingNowSection(trending: List<RecipeDetails>, onRecipeClick: (RecipeDeta
 //            Text(text = "View all", color = Color(0xFF7CA86E))
 //        }
     }
+    Spacer(modifier = Modifier.height(8.dp))
     LazyRow(
         horizontalArrangement = Arrangement.spacedBy(16.dp)
     ) {

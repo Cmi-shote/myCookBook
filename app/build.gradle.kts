@@ -97,12 +97,10 @@ dependencies {
     implementation(libs.room.runtime)
     ksp(libs.room.compiler)
     implementation(libs.room.ktx)
-    implementation(libs.retrofit)
-    implementation(libs.retrofit.converter.gson)
     implementation(libs.okhttp)
     implementation(libs.okhttp.logging.interceptor)
+    implementation(libs.bundles.ktor)
     implementation(libs.gson)
 
     implementation(libs.coil)
-    implementation(libs.core.splashscreen)
 }

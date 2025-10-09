@@ -2,54 +2,54 @@ package com.example.mycookbook.data.model
 
 import android.os.Parcelable
 import com.example.mycookbook.data.database.entities.RecipesEntity
-import com.google.gson.annotations.SerializedName
 import kotlinx.parcelize.Parcelize
 import kotlinx.parcelize.RawValue
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 @Parcelize
 @Serializable
 data class RecipeDetails(
-    @SerializedName("aggregateLikes")
-    val aggregateLikes: Int,
-    @SerializedName("cheap")
-    val cheap: Boolean,
-    @SerializedName("dairyFree")
-    val dairyFree: Boolean,
-    @SerializedName("extendedIngredients")
-    val extendedIngredients: @RawValue List<ExtendedIngredient>,
-    @SerializedName("glutenFree")
-    val glutenFree: Boolean,
-    @SerializedName("id")
+    @SerialName("id")
     val recipeId: Int,
-    @SerializedName("image")
+    @SerialName("aggregateLikes")
+    val aggregateLikes: Int?,
+    @SerialName("cheap")
+    val cheap: Boolean,
+    @SerialName("dairyFree")
+    val dairyFree: Boolean,
+    @SerialName("extendedIngredients")
+    val extendedIngredients: @RawValue List<ExtendedIngredient>,
+    @SerialName("glutenFree")
+    val glutenFree: Boolean,
+    @SerialName("image")
     val image: String,
-    @SerializedName("readyInMinutes")
+    @SerialName("readyInMinutes")
     val readyInMinutes: Int,
-    @SerializedName("cookingMinutes")
-    val cookingMinutes: Int,
-    @SerializedName("sourceName")
+    @SerialName("cookingMinutes")
+    val cookingMinutes: Int?,
+    @SerialName("sourceName")
     val sourceName: String?,
-    @SerializedName("sourceUrl")
+    @SerialName("sourceUrl")
     val sourceUrl: String,
-    @SerializedName("summary")
+    @SerialName("summary")
     val summary: String,
-    @SerializedName("title")
+    @SerialName("title")
     val title: String,
-    @SerializedName("vegan")
+    @SerialName("vegan")
     val vegan: Boolean,
-    @SerializedName("vegetarian")
+    @SerialName("vegetarian")
     val vegetarian: Boolean,
-    @SerializedName("veryHealthy")
+    @SerialName("veryHealthy")
     val veryHealthy: Boolean,
-    @SerializedName("spoonacularScore")
+    @SerialName("spoonacularScore")
     val spoonacularScore: Float,
-    @SerializedName("dishTypes")
+    @SerialName("dishTypes")
     val dishTypes: List<String>,
-    @SerializedName("servings")
-    val servings: Int,
+    @SerialName("servings")
+    val servings: Int
+) : Parcelable
 
-): Parcelable
 
 data class Direction(
     val step: Int,

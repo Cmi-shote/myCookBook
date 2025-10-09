@@ -1,24 +1,24 @@
 package com.example.mycookbook.data.model
 
 import android.os.Parcelable
-import com.google.gson.annotations.SerializedName
 import kotlinx.parcelize.Parcelize
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 @Parcelize
 @Serializable
 data class ExtendedIngredient(
-    @SerializedName("amount")
+    @SerialName("amount")
     val amount: Double,
-    @SerializedName("consistency")
+    @SerialName("consistency")
     val consistency: String,
-    @SerializedName("image")
+    @SerialName("image")
     val image: String,
-    @SerializedName("name")
+    @SerialName("name")
     val name: String,
-    @SerializedName("original")
+    @SerialName("original")
     val original: String,
-    @SerializedName("unit")
+    @SerialName("unit")
     val unit: String,
     var checked: Boolean = false
 ): Parcelable

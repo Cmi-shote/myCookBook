@@ -1,8 +1,10 @@
 package com.example.mycookbook.data.model
 
-import com.google.gson.annotations.SerializedName
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
 
+@Serializable
 data class FoodRecipe(
-    @SerializedName("results")
+    @SerialName("results")
     val results: List<RecipeDetails>
 )

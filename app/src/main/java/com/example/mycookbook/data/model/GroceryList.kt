@@ -1,19 +1,19 @@
 package com.example.mycookbook.data.model
 
 import android.os.Parcelable
-import com.google.gson.annotations.SerializedName
 import kotlinx.parcelize.Parcelize
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 @Parcelize
 @Serializable
 data class Grocery(
-    @SerializedName("recipeDetails")
+    @SerialName("recipeDetails")
     val recipeDetails: RecipeDetails,
-    @SerializedName("current")
+    @SerialName("current")
     val current: Int,
-    @SerializedName("total")
+    @SerialName("total")
     val total: Int,
-    @SerializedName("date")
+    @SerialName("date")
     val date: String
 ) : Parcelable

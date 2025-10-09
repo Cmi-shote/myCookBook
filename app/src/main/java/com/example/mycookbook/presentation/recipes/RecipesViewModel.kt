@@ -1,6 +1,7 @@
 package com.example.mycookbook.presentation.recipes
 
 import android.content.Context
+import android.util.Log
 import android.widget.Toast
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -13,7 +14,6 @@ import com.example.mycookbook.data.database.entities.RecipesEntity
 import com.example.mycookbook.data.model.ExtendedIngredient
 import com.example.mycookbook.data.model.FoodRecipe
 import com.example.mycookbook.data.model.toFoodRecipe
-import com.example.mycookbook.presentation.utils.handleFoodRecipesResponse
 import com.example.mycookbook.presentation.utils.hasInternetConnection
 import com.example.mycookbook.util.Constants.Companion.API_KEY
 import com.example.mycookbook.util.Constants.Companion.DEFAULT_DIET_TYPE
@@ -38,7 +38,8 @@ class RecipesViewModel(
     private val context: Context,
     private val dataStoreRepository: DataStoreRepository,
     private val repository: Repository
-): ViewModel() {
+):
+    ViewModel() {
     private lateinit var mealAndDiet: MealAndDietType
 
     var networkStatus = false
@@ -154,6 +155,7 @@ class RecipesViewModel(
 
     fun getRecipes(queries: Map<String, String>) = viewModelScope.launch {
         getRecipesSafeCall(queries)
+        Log.d("simi", "hey there ${_recipes.value}")
     }
 
     fun searchRecipes(searchQuery: Map<String, String>) = viewModelScope.launch {
@@ -163,37 +165,40 @@ class RecipesViewModel(
     private suspend fun getRecipesSafeCall(queries: Map<String, String>) {
         _recipes.value = NetworkResult.Loading()
 
-        if (hasInternetConnection(context)) {
-            try {
-                val response = repository.remote.getRecipes(queries)
-                val result = handleFoodRecipesResponse(response)
-
-                if (result is NetworkResult.Success) {
-                    _recipes.value = result
-
-                    val popularRecipesList = result.data?.results?.filter { recipe ->
-                        recipe.aggregateLikes > 1000
-                    } ?: emptyList()
-
-                    _popularRecipes.value = FoodRecipe(popularRecipesList)
-
-                    // Cache successful responses
-                    result.data?.let { foodRecipe ->
-                        offlineCacheRecipes(foodRecipe)
-                    }
-                } else {
-                    // API error - try cache, fallback to original error
-                    tryLoadFromCache(result)
-                }
-            } catch (e: Exception) {
-                // Network exception - try cache, fallback to generic error
-                tryLoadFromCache(NetworkResult.Error("Recipes not found."))
-            }
-        } else {
-            // No internet - try cache, fallback to no internet error
+        if (!hasInternetConnection(context)) {
+            // No internet — try cached data first
             tryLoadFromCache(NetworkResult.Error("No Internet Connection."))
+            return
+        }
+
+        val result = repository.remote.getRecipes(queries)
+        Log.d("RecipesViewModel", "Result from API: $result")
+
+        when (result) {
+            is NetworkResult.Success -> {
+                _recipes.value = result
+
+                // Extract popular recipes
+                val popularRecipesList = result.data?.results?.filter { (it.aggregateLikes ?: 0) > 1000 } ?: emptyList()
+                _popularRecipes.value = FoodRecipe(popularRecipesList)
+
+                // Cache the successful response
+                result.data?.let { foodRecipe ->
+                    offlineCacheRecipes(foodRecipe)
+                }
+            }
+
+            is NetworkResult.Error -> {
+                // API returned an error or parsing failed — try cache
+                tryLoadFromCache(NetworkResult.Error(result.message ?: "Recipes not found."))
+            }
+
+            is NetworkResult.Loading -> {
+                _recipes.value = NetworkResult.Loading()
+            }
         }
     }
+
 
     private suspend fun tryLoadFromCache(fallbackError: NetworkResult<FoodRecipe>) {
         try {
@@ -203,7 +208,7 @@ class RecipesViewModel(
 
                 // Also populate popular recipes from cache
                 val popularRecipesList = cachedRecipes.results.filter { recipe ->
-                    recipe.aggregateLikes > 1000
+                    (recipe.aggregateLikes ?: 0) > 1000
                 }
                 _popularRecipes.value = FoodRecipe(popularRecipesList)
             } else {
@@ -233,8 +238,7 @@ class RecipesViewModel(
         _searchedRecipes.value = NetworkResult.Loading()
         if (hasInternetConnection(context)) {
             try {
-                val response = repository.remote.searchRecipes(searchQuery)
-                _searchedRecipes.value = handleFoodRecipesResponse(response)
+                _searchedRecipes.value = repository.remote.searchRecipes(searchQuery)
             } catch (e: Exception) {
                 _searchedRecipes.value = NetworkResult.Error("Recipes not found.")
             }
