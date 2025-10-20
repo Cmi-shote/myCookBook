@@ -1,0 +1,279 @@
+package com.example.shared.recipes
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.example.shared.data.DataStoreRepository
+import com.example.shared.data.database.Repository
+import com.example.shared.data.database.entities.FavoritesEntity
+import com.example.shared.data.database.entities.GroceryEntity
+import com.example.shared.data.database.entities.RecipesEntity
+import com.example.shared.data.model.ExtendedIngredient
+import com.example.shared.data.model.FoodRecipe
+import com.example.shared.data.model.MealAndDietType
+import com.example.shared.data.model.toFoodRecipe
+import com.example.shared.util.Constants.Companion.API_KEY
+import com.example.shared.util.Constants.Companion.DEFAULT_DIET_TYPE
+import com.example.shared.util.Constants.Companion.DEFAULT_MEAL_TYPE
+import com.example.shared.util.Constants.Companion.DEFAULT_RECIPES_NUMBER
+import com.example.shared.util.Constants.Companion.QUERY_ADD_RECIPE_INFORMATION
+import com.example.shared.util.Constants.Companion.QUERY_API_KEY
+import com.example.shared.util.Constants.Companion.QUERY_DIET
+import com.example.shared.util.Constants.Companion.QUERY_FILL_INGREDIENTS
+import com.example.shared.util.Constants.Companion.QUERY_NUMBER
+import com.example.shared.util.Constants.Companion.QUERY_SEARCH
+import com.example.shared.util.Constants.Companion.QUERY_TYPE
+import com.example.shared.util.NetworkChecker
+import com.example.shared.util.NetworkResult
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.IO
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+
+class RecipesViewModel(
+    private val dataStoreRepository: DataStoreRepository,
+    private val repository: Repository,
+    private val networkChecker: NetworkChecker
+): ViewModel() {
+    private lateinit var mealAndDiet: MealAndDietType
+
+    var networkStatus = false
+    var backOnline = false
+
+    val readMealAndDietType = dataStoreRepository.readMealAndDietType
+
+    private val _recipes = MutableStateFlow<NetworkResult<FoodRecipe>>(NetworkResult.Loading())
+    val recipes: StateFlow<NetworkResult<FoodRecipe>> = _recipes.asStateFlow()
+
+    private val _favoriteRecipes = MutableStateFlow<List<FavoritesEntity>>(emptyList())
+    val favoriteRecipes: StateFlow<List<FavoritesEntity>> = _favoriteRecipes.asStateFlow()
+
+    private val _searchedRecipes = MutableStateFlow<NetworkResult<FoodRecipe>>(NetworkResult.Loading())
+    val searchedRecipes: StateFlow<NetworkResult<FoodRecipe>> = _searchedRecipes.asStateFlow()
+
+    private val _popularRecipes = MutableStateFlow(FoodRecipe(emptyList()))
+    val popularRecipes: StateFlow<FoodRecipe> = _popularRecipes.asStateFlow()
+
+    private val _groceryList = MutableStateFlow<List<GroceryEntity>>(emptyList())
+    val groceryList: StateFlow<List<GroceryEntity>> = _groceryList.asStateFlow()
+
+    private val _hasInternet = MutableStateFlow(false)
+    val hasInternet: StateFlow<Boolean> = _hasInternet
+
+    init {
+        checkInternetConnection()
+
+        // Observe favorite recipes
+        viewModelScope.launch {
+            repository.local.readFavoriteRecipes().collect { favorites ->
+                _favoriteRecipes.value = favorites
+            }
+        }
+
+        // observe grocery list
+        viewModelScope.launch {
+            repository.local.readGroceryList().collect { groceryList ->
+                _groceryList.value = groceryList
+            }
+        }
+
+        getRecipes(applyQueries())
+    }
+
+    fun checkInternetConnection() {
+        viewModelScope.launch(Dispatchers.IO) {
+            _hasInternet.value = networkChecker.hasInternetConnection()
+        }
+    }
+
+    fun applyQueries(): HashMap<String, String> {
+        val queries: HashMap<String, String> = HashMap()
+
+        queries[QUERY_NUMBER] = DEFAULT_RECIPES_NUMBER
+        queries[QUERY_API_KEY] = API_KEY
+        queries[QUERY_ADD_RECIPE_INFORMATION] = "true"
+        queries[QUERY_FILL_INGREDIENTS] = "true"
+
+        if (this@RecipesViewModel::mealAndDiet.isInitialized) {
+            queries[QUERY_TYPE] = mealAndDiet.selectedMealType
+            queries[QUERY_DIET] = mealAndDiet.selectedDietType
+        } else {
+            queries[QUERY_TYPE] = DEFAULT_MEAL_TYPE
+            queries[QUERY_DIET] = DEFAULT_DIET_TYPE
+        }
+
+        return queries
+    }
+
+    fun applySearchQuery(searchQuery: String): HashMap<String, String> {
+        val queries: HashMap<String, String> = HashMap()
+        queries[QUERY_SEARCH] = searchQuery
+        queries[QUERY_NUMBER] = DEFAULT_RECIPES_NUMBER
+        queries[QUERY_API_KEY] = API_KEY
+        queries[QUERY_ADD_RECIPE_INFORMATION] = "true"
+        queries[QUERY_FILL_INGREDIENTS] = "true"
+        return queries
+    }
+
+//    fun showNetworkStatus() {
+//        if (!networkStatus) {
+//            Toast.makeText(context, "No Internet Connection.", Toast.LENGTH_SHORT).show()
+//            saveBackOnline(true)
+//        } else if (networkStatus) {
+//            if (backOnline) {
+//                Toast.makeText(context, "We're back online.", Toast.LENGTH_SHORT).show()
+//                saveBackOnline(false)
+//            }
+//        }
+//    }
+
+    fun getRecipes(queries: Map<String, String>) = viewModelScope.launch {
+        getRecipesSafeCall(queries)
+    }
+
+    fun searchRecipes(searchQuery: Map<String, String>) = viewModelScope.launch {
+        searchRecipesSafeCall(searchQuery)
+    }
+
+    private suspend fun getRecipesSafeCall(queries: Map<String, String>) {
+        _recipes.value = NetworkResult.Loading()
+
+        if (!networkChecker.hasInternetConnection()) {
+            // No internet — try cached data first
+            tryLoadFromCache(NetworkResult.Error("No Internet Connection."))
+            return
+        }
+
+        val result = repository.remote.getRecipes(queries)
+
+        when (result) {
+            is NetworkResult.Success -> {
+                _recipes.value = result
+
+                // Extract popular recipes
+                val popularRecipesList = result.data?.results?.filter { (it.aggregateLikes ?: 0) > 1000 } ?: emptyList()
+                _popularRecipes.value = FoodRecipe(popularRecipesList)
+
+                // Cache the successful response
+                result.data?.let { foodRecipe ->
+                    offlineCacheRecipes(foodRecipe)
+                }
+            }
+
+            is NetworkResult.Error -> {
+                // API returned an error or parsing failed — try cache
+                tryLoadFromCache(NetworkResult.Error(result.message ?: "Recipes not found."))
+            }
+
+            is NetworkResult.Loading -> {
+                _recipes.value = NetworkResult.Loading()
+            }
+        }
+    }
+
+
+    private suspend fun tryLoadFromCache(fallbackError: NetworkResult<FoodRecipe>) {
+        try {
+            val cachedRecipes = getCachedRecipes()
+            if (cachedRecipes != null && cachedRecipes.results.isNotEmpty()) {
+                _recipes.value = NetworkResult.Success(cachedRecipes)
+
+                // Also populate popular recipes from cache
+                val popularRecipesList = cachedRecipes.results.filter { recipe ->
+                    (recipe.aggregateLikes ?: 0) > 1000
+                }
+                _popularRecipes.value = FoodRecipe(popularRecipesList)
+            } else {
+                _recipes.value = fallbackError
+            }
+        } catch (e: Exception) {
+            _recipes.value = fallbackError
+        }
+    }
+
+    private suspend fun getCachedRecipes(): FoodRecipe? {
+        return try {
+            val cachedEntities = repository.local.readRecipes().first()
+            if (cachedEntities.isNotEmpty()) {
+                // Since RecipesEntity contains FoodRecipe, just get the first one
+                // Assuming you cache one FoodRecipe per entity
+                cachedEntities.firstOrNull()?.toFoodRecipe()
+            } else {
+                null
+            }
+        } catch (e: Exception) {
+            null
+        }
+    }
+
+    private suspend fun searchRecipesSafeCall(searchQuery: Map<String, String>) {
+        _searchedRecipes.value = NetworkResult.Loading()
+        if (networkChecker.hasInternetConnection()) {
+            try {
+                _searchedRecipes.value = repository.remote.searchRecipes(searchQuery)
+            } catch (e: Exception) {
+                _searchedRecipes.value = NetworkResult.Error("Recipes not found.")
+            }
+        } else {
+            _searchedRecipes.value = NetworkResult.Error("No Internet Connection.")
+        }
+    }
+
+    private fun offlineCacheRecipes(foodRecipe: FoodRecipe) {
+        val recipesEntity = RecipesEntity(foodRecipe = foodRecipe)
+        insertRecipes(recipesEntity)
+    }
+
+    fun insertRecipes(recipesEntity: RecipesEntity) =
+        viewModelScope.launch(Dispatchers.IO) {
+            repository.local.insertRecipes(recipesEntity)
+        }
+
+    fun insertFavoriteRecipe(favoritesEntity: FavoritesEntity) =
+        viewModelScope.launch(Dispatchers.IO) {
+            repository.local.insertFavoriteRecipes(favoritesEntity)
+        }
+
+    fun insertGroceryItem(groceryEntity: GroceryEntity) =
+        viewModelScope.launch(Dispatchers.IO) {
+            repository.local.insertGroceryList(groceryEntity)
+        }
+
+    private fun getFavoriteEntity(recipeId: Int): FavoritesEntity? {
+        return favoriteRecipes.value.find { it.result.recipeId == recipeId }
+    }
+
+    fun deleteFavoriteRecipe(recipeId: Int) =
+        viewModelScope.launch(Dispatchers.IO) {
+            getFavoriteEntity(recipeId)?.let { favoritesEntity ->
+                repository.local.deleteFavoriteRecipe(favoritesEntity)
+            }
+        }
+
+    fun deleteGroceryItem(recipeId: Int) =
+        viewModelScope.launch(Dispatchers.IO) {
+            val groceryEntity = groceryList.value.find { it.result.recipeDetails.recipeId == recipeId }
+            groceryEntity?.let { repository.local.deleteGroceryItem(it) }
+        }
+
+    fun updateGroceryItemCurrent(recipeId: Int, current: Int, ingredients: List<ExtendedIngredient>) =
+        viewModelScope.launch(Dispatchers.IO) {
+            val groceryEntity = groceryList.value.find { it.result.recipeDetails.recipeId == recipeId }
+            groceryEntity?.let {
+                val updatedRecipeDetails = it.result.recipeDetails.copy(
+                    extendedIngredients = ingredients
+                )
+                val updatedGrocery = it.result.copy(
+                    current = current,
+                    recipeDetails = updatedRecipeDetails
+                )
+                repository.local.insertGroceryList(GroceryEntity(it.id, updatedGrocery))
+            }
+        }
+
+    fun isFavorite(recipeId: Int): Boolean {
+        return favoriteRecipes.value.any { it.result.recipeId == recipeId }
+    }
+}
