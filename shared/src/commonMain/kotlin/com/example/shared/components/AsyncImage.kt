@@ -18,6 +18,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
 import coil3.compose.rememberAsyncImagePainter
 import mycookbook.shared.generated.resources.Res
+import mycookbook.shared.generated.resources.no_img
 import org.jetbrains.compose.resources.painterResource
 
 @Composable
@@ -27,7 +28,7 @@ fun AsyncImageWithFallback(
     modifier: Modifier = Modifier,
     contentScale: ContentScale = ContentScale.Crop,
     cornerRadius: Int = 16,
-//    errorImage: Painter = painterResource(Res.drawable.no_img)
+    errorImage: Painter = painterResource(Res.drawable.no_img)
 ) {
     var imageLoadingResult by remember { mutableStateOf<Result<Painter>?>(null) }
 
@@ -44,14 +45,14 @@ fun AsyncImageWithFallback(
         modifier = modifier.clip(RoundedCornerShape(cornerRadius.dp)),
         contentAlignment = Alignment.Center
     ) {
-//        when (val result = imageLoadingResult) {
-//            null -> CircularProgressIndicator()
-//            else -> Image(
-//                painter = if (result.isSuccess) painter else errorImage,
-//                contentDescription = contentDescription,
-//                modifier = Modifier.fillMaxSize(),
-//                contentScale = contentScale
-//            )
-//        }
+        when (val result = imageLoadingResult) {
+            null -> CircularProgressIndicator()
+            else -> Image(
+                painter = if (result.isSuccess) painter else errorImage,
+                contentDescription = contentDescription,
+                modifier = Modifier.fillMaxSize(),
+                contentScale = contentScale
+            )
+        }
     }
 }

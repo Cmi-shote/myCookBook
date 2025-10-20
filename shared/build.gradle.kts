@@ -45,8 +45,6 @@ kotlin {
             implementation(compose.components.uiToolingPreview)
             implementation(libs.androidx.lifecycle.runtimeCompose)
             implementation(libs.bundles.ktor)
-//            implementation(libs.koin.compose)
-//            implementation(libs.koin.compose.viewmodel)
             implementation(libs.lifecycle.viewmodel)
             implementation(libs.koin.compose)
             implementation(libs.koin.compose.viewmodel)
@@ -57,11 +55,11 @@ kotlin {
             api(libs.datastore)
             implementation(libs.kotlinx.datetime)
             implementation(libs.bundles.coil)
-//            implementation(libs.material.icons.extended)
+            implementation(libs.material.icons.extended)
+            implementation(compose.components.resources)
 //            implementation(libs.voyager.navigation)
 //            implementation(libs.voyager.transitions)
 //            implementation(libs.voyager.screenModel)
-//            implementation(libs.bundles.coil)
         }
         commonTest.dependencies {
             implementation(libs.kotlin.test)
@@ -73,11 +71,11 @@ kotlin {
 }
 
 android {
-    namespace = "com.example.quizapp"
+    namespace = "com.example.shared"
     compileSdk = libs.versions.android.compileSdk.get().toInt()
 
     defaultConfig {
-        applicationId = "com.example.quizapp"
+        applicationId = "com.example.shared"
         minSdk = libs.versions.android.minSdk.get().toInt()
         targetSdk = libs.versions.android.targetSdk.get().toInt()
         versionCode = 1
@@ -116,6 +114,6 @@ dependencies {
 //    )
 //
 //    doLast {
-//        println("✅ XCFrameworks have been built. You can find them in build/bin/ios*/releaseFramework/")
+//        println(" XCFrameworks have been built. You can find them in build/bin/ios*/releaseFramework/")
 //    }
 //}
