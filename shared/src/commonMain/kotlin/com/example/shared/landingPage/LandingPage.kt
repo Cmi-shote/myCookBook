@@ -1,5 +1,6 @@
 package com.example.shared.landingPage
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -31,6 +32,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.shared.util.UserPreferences
 import kotlinx.coroutines.launch
+import mycookbook.shared.generated.resources.Res
+import mycookbook.shared.generated.resources.breakfast2
+import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.ui.tooling.preview.Preview
 import org.koin.compose.getKoin
 
@@ -149,11 +153,11 @@ fun ImageBackground() {
             .fillMaxSize()
             .background(Color(0xFF1A1A1A)) // Dark gray background instead of pure black
     ) {
-//        AsyncImageWithFallback(
-//            imageUrl = Res.drawable.breakfast2,
-//            contentDescription = "Background Image",
-//            modifier = Modifier.fillMaxSize()
-//        )
+        Image(
+            painter = painterResource(Res.drawable.breakfast2),
+            contentDescription = "Background Image",
+            modifier = Modifier.fillMaxSize()
+        )
 
     }
 }

@@ -20,7 +20,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.filled.Restaurant
+import androidx.compose.material.icons.rounded.AccessTime
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -42,10 +43,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.shared.data.model.RecipeDetails
 import com.example.shared.components.AsyncImageWithFallback
 import com.example.shared.components.ErrorScreen
 import com.example.shared.components.ShimmerLoadingScreen
+import com.example.shared.data.model.RecipeDetails
 import com.example.shared.util.NetworkResult
 
 @Composable
@@ -201,7 +202,7 @@ fun RecipeCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Icon(
-                    imageVector = Icons.Rounded.CheckCircle,
+                    imageVector = Icons.Rounded.AccessTime,
                     contentDescription = "Cook time",
                     tint = Color(0xFF7CA86E),
                     modifier = Modifier.size(16.dp)
